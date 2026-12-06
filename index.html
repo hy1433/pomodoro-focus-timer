@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>番茄专注钟 · Pomodoro Focus Timer</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#161a21; --line:#242b36;
+    --text:#e8edf5; --muted:#8b96a8;
+    --focus:#ff6b5b; --break:#3ddc97;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh; background:radial-gradient(circle at 20% 0%,#1b2230 0%,var(--bg) 55%);
+    color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex; align-items:center; justify-content:center; padding:32px 20px;
+  }
+  .app{width:100%; max-width:420px; text-align:center}
+  h1{font-size:20px; font-weight:600; letter-spacing:.5px}
+  .sub{color:var(--muted); font-size:13px; margin-top:8px}
+  .ring-wrap{position:relative; width:280px; height:280px; margin:36px auto 8px}
+  svg{transform:rotate(-90deg)}
+  .track{stroke:var(--line)}
+  .bar{stroke:var(--focus); stroke-linecap:round; transition:stroke-dashoffset .3s linear, stroke .4s ease}
+  .time{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:6px;
+  }
+  .clock{font-size:56px; font-variant-numeric:tabular-nums; font-weight:600; letter-spacing:2px}
+  .phase{font-size:13px; color:var(--muted); letter-spacing:1px}
+  .actions{display:flex; gap:12px; justify-content:center; margin-top:28px}
+  button{
+    border:1px solid var(--line); background:var(--panel); color:var(--text);
+    padding:12px 26px; border-radius:10px; font-size:15px; cursor:pointer;
+    transition:.2s; min-width:104px;
+  }
+  button:hover{background:#1e2430; border-color:#334}
+  button.primary{background:var(--focus); border-color:var(--focus); color:#14181f; font-weight:600}
+  button.primary:hover{filter:brightness(1.08)}
+  .rounds{margin-top:24px; color:var(--muted); font-size:13px}
+  .rounds b{color:var(--text)}
+  .break-mode .bar{stroke:var(--break)}
+  .break-mode button.primary{background:var(--break); border-color:var(--break)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <h1>番茄专注钟</h1>
+  <p class="sub">25 分钟专注 · 5 分钟休息，专注节奏由你掌控</p>
+
+  <div class="ring-wrap">
+    <svg width="280" height="280" viewBox="0 0 280 280">
+      <circle class="track" cx="140" cy="140" r="124" fill="none" stroke-width="12"></circle>
+      <circle class="bar" id="bar" cx="140" cy="140" r="124" fill="none" stroke-width="12"></circle>
+    </svg>
+    <div class="time">
+      <div class="clock" id="clock">25:00</div>
+      <div class="phase" id="phase">专注中</div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="toggle">开始</button>
+    <button id="reset">重置</button>
+  </div>
+
+  <p class="rounds">已完成专注 <b id="rounds">0</b> 个番茄</p>
+</div>
+
+<script>
+(function () {
+  var FOCUS_SECONDS = 25 * 60;
+  var BREAK_SECONDS = 5 * 60;
+  var CIRC = 2 * Math.PI * 124;
+
+  var app = document.getElementById('app');
+  var bar = document.getElementById('bar');
+  var clock = document.getElementById('clock');
+  var phaseEl = document.getElementById('phase');
+  var toggleBtn = document.getElementById('toggle');
+  var resetBtn = document.getElementById('reset');
+  var roundsEl = document.getElementById('rounds');
+
+  var isFocus = true;
+  var remaining = FOCUS_SECONDS;
+  var total = FOCUS_SECONDS;
+  var timer = null;
+  var rounds = 0;
+
+  bar.style.strokeDasharray = CIRC;
+  bar.style.strokeDashoffset = '0';
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function render() {
+    var m = Math.floor(remaining / 60);
+    var s = remaining % 60;
+    clock.textContent = pad(m) + ':' + pad(s);
+    phaseEl.textContent = isFocus ? '专注中' : '休息中';
+    var ratio = total > 0 ? remaining / total : 0;
+    bar.style.strokeDashoffset = String(CIRC * (1 - ratio));
+    document.title = clock.textContent + (isFocus ? ' · 专注' : ' · 休息');
+  }
+
+  function setPhase(focus) {
+    isFocus = focus;
+    total = focus ? FOCUS_SECONDS : BREAK_SECONDS;
+    remaining = total;
+    app.classList.toggle('break-mode', !focus);
+    render();
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    toggleBtn.textContent = '开始';
+  }
+
+  function tick() {
+    remaining -= 1;
+    if (remaining <= 0) {
+      if (isFocus) {
+        rounds += 1;
+        roundsEl.textContent = String(rounds);
+        setPhase(false);
+      } else {
+        setPhase(true);
+      }
+      stop();
+      return;
+    }
+    render();
+  }
+
+  toggleBtn.addEventListener('click', function () {
+    if (timer) {
+      stop();
+      return;
+    }
+    toggleBtn.textContent = '暂停';
+    timer = setInterval(tick, 1000);
+  });
+
+  resetBtn.addEventListener('click', function () {
+    stop();
+    setPhase(true);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
